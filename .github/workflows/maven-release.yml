@@ -6,6 +6,9 @@ on:
       - main
     tags:
       - 'v*'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 env:
@@ -38,6 +41,7 @@ jobs:
   build-and-push-images:
     name: Build and Push Container Images
     needs: [build-and-test]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -63,7 +67,8 @@ jobs:
             echo "VERSION=${VERSION}" >> $GITHUB_OUTPUT
             echo "IS_RELEASE=true" >> $GITHUB_OUTPUT
           else
-            echo "VERSION=latest" >> $GITHUB_OUTPUT
+            # Immutable per-commit tag, so deployments never depend on latest
+            echo "VERSION=sha-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
             echo "IS_RELEASE=false" >> $GITHUB_OUTPUT
           fi
 
